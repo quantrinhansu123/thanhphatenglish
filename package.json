@@ -6,5 +6,8 @@
     "dev": "npm --prefix quan-ly-nhan-su run dev",
     "build": "npm --prefix quan-ly-nhan-su run build",
     "start": "npm --prefix quan-ly-nhan-su run start"
+  },
+  "dependencies": {
+    "next": "16.3.3"
   }
 }

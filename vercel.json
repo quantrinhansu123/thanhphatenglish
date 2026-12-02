@@ -7,5 +7,6 @@
     }
   },
   "installCommand": "npm --prefix quan-ly-nhan-su install",
-  "buildCommand": "npm --prefix quan-ly-nhan-su run build"
+  "buildCommand": "npm --prefix quan-ly-nhan-su run build",
+  "outputDirectory": "quan-ly-nhan-su/.next"
 }
