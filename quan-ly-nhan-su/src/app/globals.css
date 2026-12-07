@@ -61,6 +61,9 @@
 }
 
 :root {
+  --font-inter: "Inter Variable";
+  --font-roboto: "Roboto Variable";
+  --font-ibm-plex-mono: "IBM Plex Mono";
   --background: #f8fafc;
   --foreground: #0f172a;
 
