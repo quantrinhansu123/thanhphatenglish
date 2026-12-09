@@ -15,7 +15,7 @@ function failure(error: unknown) {
   const status = error instanceof QualityApiError ? error.status :
     /Dữ liệu đã thay đổi|Mối đã nghiệm thu|unique constraint|Mã yêu cầu đã được dùng|RFI không còn hiệu lực/.test(message) ? 409 :
       /không hợp lệ|Hãy |Thiếu |Cần |check constraint|Tiêu chí không thuộc|Chỉ kiểm tra từng mối|chưa đủ điều kiện|Danh sách mối|Danh sách kết quả|Mối kết quả|Kết quả hoặc mối|Thiếu lý do/.test(message) ? 400 : 500;
-  return NextResponse.json({ error: message }, { status, headers: status === 401 ? { "WWW-Authenticate": 'Basic realm="Thanh Phat", charset="UTF-8"' } : undefined });
+  return NextResponse.json({ error: message }, { status });
 }
 
 export async function GET(request: Request) {
