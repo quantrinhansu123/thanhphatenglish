@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createMockSupabaseClient } from "@/lib/supabase/mock";
 
-/** Supabase is intentionally disabled in mock mode. */
+/** Server components use the in-memory mock client. */
 export async function createClient(): Promise<SupabaseClient> {
-  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
+  return createMockSupabaseClient() as unknown as SupabaseClient;
 }

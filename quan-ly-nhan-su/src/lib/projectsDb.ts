@@ -139,7 +139,7 @@ async function fetchProjects(options?: { includeProgress?: boolean }) {
 }
 
 export function hasSupabaseEnv() {
-  return false;
+  return true;
 }
 
 function formatDuAnSaveError(message: string) {

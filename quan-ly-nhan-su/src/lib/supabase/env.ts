@@ -1,6 +1,6 @@
 export function isSupabaseConfigured() {
-  // This deployment uses local mock/seed data only.
-  return false;
+  // The data provider is the in-memory mock client; credentials are never read.
+  return true;
 }
 
 export function requireSupabaseConfig(): never {

@@ -1647,12 +1647,6 @@ export async function loadWeldJournalPage({
   seqFrom = "",
   seqTo = "",
 }: WeldJournalPageQuery): Promise<WeldJournalPageResult> {
-  if (!isSupabaseConfigured()) {
-    throw new Error(
-      "Chưa cấu hình Supabase. Tạo quan-ly-nhan-su/.env.local với NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY.",
-    );
-  }
-
   const supabase = createClient();
   const safePage = Math.max(1, page);
   const from = (safePage - 1) * pageSize;
@@ -2157,12 +2151,6 @@ export function loadWeldReportRows(
   if (cached) return cached;
 
   const request = (async () => {
-      if (!isSupabaseConfigured()) {
-        throw new Error(
-          "Chưa cấu hình Supabase. Tạo quan-ly-nhan-su/.env.local với NEXT_PUBLIC_SUPABASE_URL và NEXT_PUBLIC_SUPABASE_ANON_KEY, rồi khởi động lại npm run dev.",
-        );
-      }
-
       if (mode === "overview") {
         try {
           return await fetchWeldReportRows(OVERVIEW_REPORT_COLUMNS, dateFrom, dateTo);

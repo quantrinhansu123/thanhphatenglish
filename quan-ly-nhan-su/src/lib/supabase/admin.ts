@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createMockSupabaseClient } from "@/lib/supabase/mock";
 
-/** Service role access is intentionally disabled in mock mode. */
+/** Route handlers use the same in-memory demo data, with no service key. */
 export function createAdminClient(): SupabaseClient {
-  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
+  return createMockSupabaseClient() as unknown as SupabaseClient;
 }

@@ -431,6 +431,12 @@ export default function AppShell({ tab }: AppShellProps) {
         <main id="main-content" tabIndex={-1}
           className={`app-workspace-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto max-lg:pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] ${reportTab ? "flex flex-col" : ""}`}
         >
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 sm:mx-6 print:hidden" role="status">
+            <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">Mock</span>
+            {lang === "en"
+              ? "Sample data mode · no changes are written to the production database."
+              : "Chế độ dữ liệu mẫu · thay đổi không ghi vào cơ sở dữ liệu thật."}
+          </div>
           {reportTab && (
             <div className="shrink-0 bg-[#f4f6fa]">
               <GlobalReportFilterBar />

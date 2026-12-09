@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createMockSupabaseClient } from "@/lib/supabase/mock";
 
-/** Browser database access is intentionally disabled in mock mode. */
+/** In-memory demo client; it never creates a network connection. */
 export function createClient(): SupabaseClient {
-  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
+  return createMockSupabaseClient() as unknown as SupabaseClient;
 }

@@ -269,7 +269,7 @@ function parseTrainingAssets(value: unknown): TrainingAsset[] {
 }
 
 export function isSupabaseReady() {
-  return false;
+  return true;
 }
 
 async function fetchAllCourseRows(): Promise<RawCourseListRow[]> {

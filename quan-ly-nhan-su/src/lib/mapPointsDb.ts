@@ -76,7 +76,7 @@ type MapPointFetchResult = {
 const mapPointRequests = new Map<string, Promise<MapPointFetchResult>>();
 
 export function hasSupabaseEnv() {
-  return false;
+  return true;
 }
 
 /** Lấy danh sách toạ độ từ Supabase: ưu tiên view bao_cao_moi_han_gps */
