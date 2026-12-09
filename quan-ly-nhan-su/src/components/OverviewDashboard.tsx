@@ -3212,6 +3212,10 @@ function ReportLookupDialog({
   projects: { id: string; name: string; code: string; status: string; plannedYear: number }[];
   onClose: () => void;
 }) {
+  const { lang } = useLanguage();
+  const { locale } = useDisplayFormat();
+  const fmt = (n: number) => fmtWithLocale(n, locale);
+  const viDate = (iso: string) => formatDisplayDate(iso, lang);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const isProjects = kind === "projects";
