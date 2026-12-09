@@ -1,17 +1,10 @@
 export function isSupabaseConfigured() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
-  );
+  // This deployment uses local mock/seed data only.
+  return false;
 }
 
-export function requireSupabaseConfig() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) {
-    throw new Error("Thiếu NEXT_PUBLIC_SUPABASE_URL trong .env.local");
-  }
-  if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()) {
-    throw new Error("Thiếu NEXT_PUBLIC_SUPABASE_ANON_KEY trong .env.local (JWT anon từ Supabase Dashboard)");
-  }
+export function requireSupabaseConfig(): never {
+  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
 }
 
 const WELD_TYPE_CHECK_MESSAGE =
@@ -28,5 +21,5 @@ export function formatSupabaseError(error: unknown): string {
     const message = (error as { message?: unknown }).message;
     if (typeof message === "string" && message.trim()) return explainKnownError(message);
   }
-  return "Không thể tải dữ liệu Supabase";
+  return "Không thể tải dữ liệu mock";
 }

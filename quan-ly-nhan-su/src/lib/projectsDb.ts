@@ -139,10 +139,7 @@ async function fetchProjects(options?: { includeProgress?: boolean }) {
 }
 
 export function hasSupabaseEnv() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
-  );
+  return false;
 }
 
 function formatDuAnSaveError(message: string) {

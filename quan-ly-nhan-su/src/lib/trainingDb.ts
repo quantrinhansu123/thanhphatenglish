@@ -269,10 +269,7 @@ function parseTrainingAssets(value: unknown): TrainingAsset[] {
 }
 
 export function isSupabaseReady() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
-  );
+  return false;
 }
 
 async function fetchAllCourseRows(): Promise<RawCourseListRow[]> {

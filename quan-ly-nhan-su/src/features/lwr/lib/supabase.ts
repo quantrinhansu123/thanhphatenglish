@@ -1,11 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const key =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-  "";
-
-export const supabase = url && key ? createClient(url, key) : null;
+// Keep the optional integration disabled even when deployment secrets exist.
+export const supabase: SupabaseClient | null = null;
 
 export const STRUCTURE_BUCKET = "structure-images";

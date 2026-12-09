@@ -1,27 +1,6 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-export async function createClient() {
-  const cookieStore = await cookies();
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
-          } catch {
-            // Gọi từ Server Component — bỏ qua nếu middleware sẽ refresh session
-          }
-        },
-      },
-    },
-  );
+/** Supabase is intentionally disabled in mock mode. */
+export async function createClient(): Promise<SupabaseClient> {
+  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
 }

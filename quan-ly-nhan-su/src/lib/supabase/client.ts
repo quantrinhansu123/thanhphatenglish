@@ -1,10 +1,6 @@
-import { createBrowserClient } from "@supabase/ssr";
-import { requireSupabaseConfig } from "@/lib/supabase/env";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-export function createClient() {
-  requireSupabaseConfig();
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
+/** Browser database access is intentionally disabled in mock mode. */
+export function createClient(): SupabaseClient {
+  throw new Error("Chế độ mock đang bật; ứng dụng không kết nối cơ sở dữ liệu.");
 }
