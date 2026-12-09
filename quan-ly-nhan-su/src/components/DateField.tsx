@@ -47,20 +47,29 @@ function formatVi(dateISO: string) {
   return d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` : "";
 }
 
-function formatDisplay(value: string, withTime: boolean) {
-  const d = formatVi(value.slice(0, 10));
+function formatEn(dateISO: string) {
+  const d = parseISO(dateISO);
+  return d
+    ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    : "";
+}
+
+function formatDisplay(value: string, withTime: boolean, lang: "vi" | "en") {
+  const d = lang === "en" ? formatEn(value.slice(0, 10)) : formatVi(value.slice(0, 10));
   if (!d) return "";
   const time = value.slice(11, 16);
   return withTime && time ? `${d} ${time}` : d;
 }
 
-/** Trả về giá trị emit hoàn chỉnh (kèm giờ nếu withTime) hoặc null. */
-function manualParse(text: string, withTime: boolean, fallbackTime: string): string | null {
+/** Trả về giá trị emit hoàn chỉnh (kèm giờ nếu withTime) hoặc null. VI: dd/mm/yyyy · EN: MM/DD/YYYY. */
+function manualParse(text: string, withTime: boolean, fallbackTime: string, lang: "vi" | "en"): string | null {
   const m = text.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
   if (!m) return null;
-  const day = Number(m[1]);
-  const month = Number(m[2]);
+  const first = Number(m[1]);
+  const second = Number(m[2]);
   const year = Number(m[3]);
+  const day = lang === "en" ? second : first;
+  const month = lang === "en" ? first : second;
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   const iso = toISO(date);
@@ -75,10 +84,18 @@ export default function DateField({ value, onChange, placeholder, className = ""
   const { lang } = useLanguage();
   const WEEKDAYS = lang === "en" ? WEEKDAYS_EN : WEEKDAYS_VI;
   const MONTHS = lang === "en" ? MONTHS_EN : MONTHS_VI;
-  const ph = placeholder ?? (withTime ? "dd/mm/yyyy HH:mm" : "dd/mm/yyyy");
+  const ph =
+    placeholder ??
+    (lang === "en"
+      ? withTime
+        ? "MM/DD/YYYY HH:mm"
+        : "MM/DD/YYYY"
+      : withTime
+        ? "dd/mm/yyyy HH:mm"
+        : "dd/mm/yyyy");
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState(() => parseISO(value.slice(0, 10)) ?? new Date());
-  const [inputValue, setInputValue] = useState(() => formatDisplay(value, withTime));
+  const [inputValue, setInputValue] = useState(() => formatDisplay(value, withTime, lang));
   const boxRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { style: menuStyle } = usePopover(boxRef, open, 264);
@@ -89,8 +106,8 @@ export default function DateField({ value, onChange, placeholder, className = ""
   useEffect(() => {
     const parsed = parseISO(value.slice(0, 10));
     if (parsed) setViewDate(parsed);
-    setInputValue(formatDisplay(value, withTime));
-  }, [value, withTime]);
+    setInputValue(formatDisplay(value, withTime, lang));
+  }, [value, withTime, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -143,13 +160,13 @@ export default function DateField({ value, onChange, placeholder, className = ""
             const nextText = event.target.value;
             setInputValue(nextText);
             if (!nextText.trim()) return onChange("");
-            const next = manualParse(nextText, withTime, timePart);
+            const next = manualParse(nextText, withTime, timePart, lang);
             if (next) onChange(next);
           }}
           onBlur={() => {
             if (!inputValue.trim()) return;
-            const next = manualParse(inputValue, withTime, timePart);
-            setInputValue(next ? formatDisplay(next, withTime) : formatDisplay(value, withTime));
+            const next = manualParse(inputValue, withTime, timePart, lang);
+            setInputValue(next ? formatDisplay(next, withTime, lang) : formatDisplay(value, withTime, lang));
           }}
           placeholder={ph}
           inputMode="numeric"

@@ -1357,10 +1357,18 @@ export function getJournalRowDateIso(row: WeldReportRow, _index = 0): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
 }
 
-export function formatJournalDateIso(iso: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "Chưa có ngày";
-  const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+/** EN-014: VI keeps dd/mm/yyyy; EN uses MMM d, yyyy. */
+export function formatJournalDateIso(iso: string, locale: "vi" | "en" = "vi") {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return locale === "en" ? "No date" : "Chưa có ngày";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (locale === "en") {
+    return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+  return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
 }
 
 export function listFailedWeldsInDateRange(

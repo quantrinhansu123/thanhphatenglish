@@ -13,11 +13,20 @@ import { PHRASES as UI_PHRASES, ROLE_PARTS } from "./phrases";
 import { deaccent, hasVietnameseDiacritics } from "./deaccent";
 import { PHRASES_DATA } from "./phrases.data";
 import { REVIEW_PHRASES } from "./phrases.review";
+import { EN_CHECKLIST_PHRASES } from "./phrases.enChecklist";
 import { translateReview } from "./reviewTranslation";
 import { ACCEPTANCE_LOG_PHRASES } from "./acceptanceLog.en";
 
-// UI_PHRASES thắng khi trùng khóa (bản dịch giao diện chuẩn hơn).
-const PHRASES: Record<string, string> = { ...PHRASES_DATA, ...UI_PHRASES, ...REVIEW_PHRASES, ...ACCEPTANCE_LOG_PHRASES };
+// EN_CHECKLIST_PHRASES (EN-001..EN-290) wins last.
+// EN-014: DateField + formatJournalDateIso use MMM d, yyyy display / MM/DD/YYYY input in EN.
+// EN-039: FuelHistoryList Notes column uses t() with original note in title.
+const PHRASES: Record<string, string> = {
+  ...PHRASES_DATA,
+  ...UI_PHRASES,
+  ...REVIEW_PHRASES,
+  ...ACCEPTANCE_LOG_PHRASES,
+  ...EN_CHECKLIST_PHRASES,
+};
 
 export type Lang = "vi" | "en";
 
@@ -120,18 +129,42 @@ export function translate(raw: string): string {
   if (failNote) return lead + `${failNote[1]} failed welds` + trail;
   // Trang tổng quan: các dòng chú thích tiến độ có số/ngày chèn động.
   const unitEn = (unit: string) => (unit === "mối/ngày" ? "welds/day" : "welds");
-  const projectsCount = core.match(/^(\d+) dự án$/);
-  if (projectsCount) return lead + `${projectsCount[1]} ${projectsCount[1] === "1" ? "project" : "projects"}` + trail;
+  const projectsCount = core.match(/^([\d.,]+) dự án$/);
+  if (projectsCount) {
+    const n = projectsCount[1].replace(/[.,]/g, "");
+    return lead + `${projectsCount[1]} ${n === "1" ? "project" : "projects"}` + trail;
+  }
+  // EN-008: year-to-date progress note.
   const noteYear = core.match(/^Chú thích: Năm (\d{4}) đến (.+) · thực hiện ([\d.,]+) \/ kế hoạch ([\d.,]+) (mối\/ngày|mối)$/);
-  if (noteYear) return lead + `Note: Year ${noteYear[1]} to ${noteYear[2]} · performed ${noteYear[3]} / plan ${noteYear[4]} ${unitEn(noteYear[5])}` + trail;
+  if (noteYear) {
+    const through = noteYear[2].replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (_, d, m, y) =>
+      new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    );
+    return lead + `${noteYear[1]} year to date (through ${through}): ${noteYear[3]} welds completed of ${noteYear[4]} planned.` + trail;
+  }
   const notePeriod = core.match(/^Chú thích: (.+–.+) · thực hiện ([\d.,]+) \/ kế hoạch ([\d.,]+) mối$/);
-  if (notePeriod) return lead + `Note: ${notePeriod[1]} · performed ${notePeriod[2]} / plan ${notePeriod[3]} welds` + trail;
+  if (notePeriod) return lead + `${notePeriod[1]}: ${notePeriod[2]} welds completed of ${notePeriod[3]} planned.` + trail;
   const noteReason = core.match(/^Chú thích: (.+) · kế hoạch ([\d.,]+) (mối\/ngày|mối)$/);
   if (noteReason) return lead + `Note: ${noteReason[1].split(" hoặc ").map((part) => translate(part)).join(" or ")} · plan ${noteReason[2]} ${unitEn(noteReason[3])}` + trail;
-  const doneAll = core.match(/^Đã thực hiện \+ (\d{4}) · KH tất cả · (\d+) dự án: ([\d.,]+) mối$/);
-  if (doneAll) return lead + `Performed + ${doneAll[1]} · Plan all · ${doneAll[2]} ${doneAll[2] === "1" ? "project" : "projects"}: ${doneAll[3]} welds` + trail;
+  // EN-007: production progress caption.
+  const doneAll = core.match(/^Đã thực hiện \+ (\d{4}) · KH tất cả · ([\d.,]+) dự án: ([\d.,]+) mối$/);
+  if (doneAll) {
+    const n = doneAll[2].replace(/[.,]/g, "");
+    return lead + `${doneAll[1]} target for ${doneAll[2]} ${n === "1" ? "project" : "projects"}: ${doneAll[3]} welds` + trail;
+  }
   const donePeriod = core.match(/^Đã thực hiện \+ (\d{4}) trong kỳ · KH kỳ lọc (.+) · ([\d.,]+) mối$/);
-  if (donePeriod) return lead + `Performed + ${donePeriod[1]} in period · Plan for filter period ${donePeriod[2]} · ${donePeriod[3]} welds` + trail;
+  if (donePeriod) return lead + `${donePeriod[1]} target for filter period ${donePeriod[2]}: ${donePeriod[3]} welds` + trail;
+  // EN-117: completion forecast duration ("cần 91 ngày" → "91 days needed").
+  const needDays = core.match(/^cần ([\d.,]+) ngày$/);
+  if (needDays) {
+    const n = needDays[1].replace(/[.,]/g, "");
+    return lead + `${needDays[1]} ${n === "1" ? "day" : "days"} needed` + trail;
+  }
+  // EN-005 paid share / EN-027 donut center accessible label.
+  const paidOf = core.match(/^\(% = ([\d.,]+)\/([\d.,]+)(?: · ([\d.,]+%))?\)$/);
+  if (paidOf) return lead + `${paidOf[1]} of ${paidOf[2]} welds (${paidOf[3] ?? "0%"})` + trail;
+  const sxTheoDa = core.match(/^([\d.,]+) SX theo DA \/ ([\d.,]+) SX \(([\d.,]+%)\)$/);
+  if (sxTheoDa) return lead + `${sxTheoDa[1]} production welds / ${sxTheoDa[2]} production welds (${sxTheoDa[3]})` + trail;
   const yearBanner =core.match(/^Nhật ký hàn Supabase · ([\d.,]+) bản ghi đã lọc · (\d+) năm$/);
   if (yearBanner) return lead + `Supabase welding log · ${yearBanner[1]} filtered records · ${yearBanner[2]} ${yearBanner[2] === "1" ? "year" : "years"}` + trail;
   const rowCountRule = core.match(/^([\d.,]+) dòng$/);

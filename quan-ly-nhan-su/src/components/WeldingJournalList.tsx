@@ -1058,7 +1058,7 @@ function JournalFormModal({
             {mode === "create" && projectSuggestion && (
               <span className="mt-1.5 block rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800">
                 Đã gợi ý thợ hàn, máy, công nghệ theo mối gần nhất của dự án
-                {projectSuggestion.date ? ` · ${formatJournalDateIso(projectSuggestion.date)}` : ""}. Mã hệ thống / hiện trường / trong máy tự sinh theo ngày.
+                {projectSuggestion.date ? ` · ${formatJournalDateIso(projectSuggestion.date, lang)}` : ""}. Mã hệ thống / hiện trường / trong máy tự sinh theo ngày.
               </span>
             )}
             {mode === "create" && !form.du_an_id && (
@@ -1203,7 +1203,7 @@ function JournalFormModal({
                 </label>
                 <p className="text-[11px] text-slate-500">
                   {failedWeldOptions.length > 0
-                    ? `${failedWeldOptions.length} mối hàn lỗi từ ${formatJournalDateIso(linkDateFrom)} đến ${formatJournalDateIso(linkDateTo)}`
+                    ? `${failedWeldOptions.length} mối hàn lỗi từ ${formatJournalDateIso(linkDateFrom, lang)} đến ${formatJournalDateIso(linkDateTo, lang)}`
                     : "Không có mối hàn lỗi trong khoảng ngày đã chọn."}
                 </p>
 
@@ -2155,7 +2155,7 @@ export default function WeldingJournalList({
       const isoDate = row.ngay_thuc_hien?.slice(0, 10) ?? "";
       // Chỉ hiện ngày — giờ chia đều tự điền, không cần trên danh sách.
       const performedDate = isoDate
-        ? formatJournalDateIso(isoDate)
+        ? formatJournalDateIso(isoDate, lang)
         : `Chỉ có năm ${row.nam_thuc_hien}`;
       const pass = row.so_luong_loi === 0;
       const testStatus = resolveWeldTestStatus(row);
@@ -2504,7 +2504,7 @@ export default function WeldingJournalList({
           const chunk = dayRows.slice(start, start + APPENDIX5_MAX_ROWS);
           const blob = await fillAppendix5Fbw(
             chunk.map((row) => ({ row, chainage: gpsPointForRow(row)?.chainage })),
-            { date: formatJournalDateIso(iso), location: chunk[0].du_an },
+            { date: formatJournalDateIso(iso, lang), location: chunk[0].du_an },
           );
           const url = URL.createObjectURL(blob);
           const link = document.createElement("a");
@@ -2567,7 +2567,7 @@ export default function WeldingJournalList({
 
         return {
           STT: index + 1,
-          "Ngày thực hiện": isoDate ? formatJournalDateIso(isoDate) : `Chỉ có năm ${row.nam_thuc_hien}`,
+          "Ngày thực hiện": isoDate ? formatJournalDateIso(isoDate, lang) : `Chỉ có năm ${row.nam_thuc_hien}`,
           "Giờ hàn": normalizeWeldTime(row.gio_han) ?? "",
           "Mã bản ghi": row.id,
           "Mã hệ thống": row.ma_lich_su,
@@ -2813,7 +2813,7 @@ export default function WeldingJournalList({
     const confirmed = window.confirm(
       `KIỂM TRA DỰ ÁN: «${(project?.label ?? "").toUpperCase()}» — đúng dự án chưa?
 
-Tạo ${count.toLocaleString("vi-VN")} mối mỗi ngày cho dự án "${project?.label ?? ""}", từ ${formatJournalDateIso(values.dateFrom)} đến ${formatJournalDateIso(values.dateTo)}.\nTổng ${total.toLocaleString("vi-VN")} bản ghi. Tiếp tục?`,
+Tạo ${count.toLocaleString(lang === "en" ? "en-US" : "vi-VN")} mối mỗi ngày cho dự án "${project?.label ?? ""}", từ ${formatJournalDateIso(values.dateFrom, lang)} đến ${formatJournalDateIso(values.dateTo, lang)}.\nTổng ${total.toLocaleString(lang === "en" ? "en-US" : "vi-VN")} bản ghi. Tiếp tục?`,
     );
     if (!confirmed) return false;
 

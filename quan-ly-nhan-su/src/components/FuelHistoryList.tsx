@@ -1,5 +1,6 @@
 "use client";
 import { useDisplayFormat } from "@/i18n/useDisplayFormat";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -22,6 +23,7 @@ function readMachineFilterFromUrl() {
 
 export default function FuelHistoryList() {
   const { locale } = useDisplayFormat();
+  const { t, lang } = useLanguage();
   const [rows, setRows] = useState<DailyFuelRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -201,7 +203,9 @@ export default function FuelHistoryList() {
                   </td>
                   <td className="px-3.5 py-3 text-slate-700">{row.personName}</td>
                   <td className="max-w-[320px] px-3.5 py-3 text-slate-600">
-                    <div className="line-clamp-2">{row.note || "—"}</div>
+                    <div className="line-clamp-2" title={lang === "en" && row.note ? row.note : undefined}>
+                      {row.note ? (lang === "en" ? t(row.note) : row.note) : "—"}
+                    </div>
                   </td>
                 </tr>
               ))}

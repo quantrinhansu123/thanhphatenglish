@@ -46,6 +46,8 @@ import {
   summarizeProductionRollup,
   summarizeWeldDailyRollupRows,
 } from "@/lib/weldDailyStats";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { useDisplayFormat } from "@/i18n/useDisplayFormat";
 
 type ChartDayPoint = {
   idx: number;
@@ -135,17 +137,17 @@ function weldsForLookup(
   return [];
 }
 
-function fmt(n: number) {
-  return Math.round(n).toLocaleString("vi-VN");
+function fmtWithLocale(n: number, locale: string) {
+  return Math.round(n).toLocaleString(locale);
 }
 
-function formatPctNumber(n: number) {
-  return n.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function formatPctWithLocale(n: number, locale: string) {
+  return n.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-function pctComma(n: number, total: number) {
+function pctCommaWithLocale(n: number, total: number, locale: string) {
   if (!total) return "0%";
-  return `${((n / total) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`;
+  return `${((n / total) * 100).toLocaleString(locale, { maximumFractionDigits: 2 })}%`;
 }
 
 type PlanProject = {
@@ -233,12 +235,18 @@ function gaugeDash(pctVal: number) {
   return `${filled.toFixed(2)} ${arcLen.toFixed(2)}`;
 }
 
-function viDate(iso: string) {
+function formatDisplayDate(iso: string, lang: "vi" | "en") {
   const d = new Date(iso + "T00:00:00");
-  return d.toLocaleDateString("vi-VN");
+  return lang === "en"
+    ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    : d.toLocaleDateString("vi-VN");
 }
 
-function viDateShort(iso: string) {
+function formatDisplayDateShort(iso: string, lang: "vi" | "en") {
+  if (lang === "en") {
+    const d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
   const [, month, day] = iso.split("-");
   return `${day}/${month}`;
 }
@@ -280,6 +288,15 @@ function sampleChartLabels(labels: string[], maxCount: number) {
 }
 
 export default function OverviewDashboard() {
+  const { lang } = useLanguage();
+  const { locale } = useDisplayFormat();
+  const fmt = (n: number) => fmtWithLocale(n, locale);
+  const formatPctNumber = (n: number) => formatPctWithLocale(n, locale);
+  const pctComma = (n: number, total: number) => pctCommaWithLocale(n, total, locale);
+  const viDate = (iso: string) => formatDisplayDate(iso, lang);
+  const viDateShort = (iso: string) => formatDisplayDateShort(iso, lang);
+  const projectUnit = (count: number) =>
+    lang === "en" ? (count === 1 ? "project" : "projects") : "dự án";
   const [lookup, setLookup] = useState<ReportLookupKind | null>(null);
   const { appliedFilters } = useReportFilters();
   const isAllDates = !appliedFilters.dateFrom && !appliedFilters.dateTo;
@@ -1790,8 +1807,8 @@ export default function OverviewDashboard() {
                   ? "Đang hiển thị tổng hợp nhanh · chi tiết máy/lỗi đang tải nền…"
                   : showFastDaily
                   ? "Đang hiển thị nhanh theo ngày · chi tiết đang tải…"
-                  : "Đang tải dữ liệu Supabase…"
-                : `${fmt(projectCount)} dự án`}
+                  : "Đang tải dashboard…"
+                : `${fmt(projectCount)} ${projectUnit(projectCount)}`}
       </div>
 
       {/* Top KPI Cards */}
@@ -1805,7 +1822,7 @@ export default function OverviewDashboard() {
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 font-mono leading-none tabular-nums">
                 {fmt(projectCount)}
               </div>
-              <div className="text-xs font-medium text-slate-400">dự án</div>
+              <div className="text-xs font-medium text-slate-400">{projectUnit(projectCount)}</div>
             </div>
             {isAllDates ? (
               <div className="mt-2.5 space-y-1 text-xs">
@@ -1817,9 +1834,10 @@ export default function OverviewDashboard() {
                   Đã thực hiện {PLAN_YEAR} (Sản xuất):{" "}
                   <span className="font-mono font-semibold text-slate-700">{fmt(productionDoneThisYear)}</span> mối
                 </div>
-                <div className="text-violet-700 font-medium">
-                  KH dự kiến {PLAN_YEAR}:{" "}
-                  <span className="font-mono font-semibold">{fmt(plannedTarget)}</span> mối
+                <div className="text-violet-700 font-medium font-mono">
+                  {lang === "en"
+                    ? `${PLAN_YEAR} plan: ${fmt(plannedTarget)} welds`
+                    : `KH dự kiến ${PLAN_YEAR}: ${fmt(plannedTarget)} mối`}
                 </div>
               </div>
             ) : (
@@ -1907,10 +1925,11 @@ export default function OverviewDashboard() {
             </div>
             <div className="mt-2.5 text-xs text-indigo-700 font-medium">
               {latestDailyPoint ? (
-                <>
-                  <span className="font-semibold font-mono">{viDate(latestDailyPoint.date)}</span>
-                  <span className="text-slate-400 font-normal"> · TB {quota.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}/ngày</span>
-                </>
+                <span className="font-semibold font-mono">
+                  {lang === "en"
+                    ? `${viDate(latestDailyPoint.date)} · Average: ${quota.toLocaleString(locale, { maximumFractionDigits: 1 })} welds/day`
+                    : `${viDate(latestDailyPoint.date)} · TB ${quota.toLocaleString(locale, { maximumFractionDigits: 1 })}/ngày`}
+                </span>
               ) : (
                 <span className="text-slate-400 font-normal">Chưa có dữ liệu</span>
               )}
@@ -1955,8 +1974,12 @@ export default function OverviewDashboard() {
             <span className="text-xs text-slate-400">mối</span>
             <span className="text-xs font-semibold text-emerald-700 font-mono tabular-nums">
               {quality
-                ? `(% = ${fmt(paidTotal)}/${fmt(productionWelds.total)}${productionWelds.total > 0 ? ` · ${pctComma(paidTotal, productionWelds.total)}` : ""})`
-                : "(% = —/—)"}
+                ? lang === "en"
+                  ? `${fmt(paidTotal)} of ${fmt(productionWelds.total)} welds (${productionWelds.total > 0 ? pctComma(paidTotal, productionWelds.total) : "0%"})`
+                  : `(% = ${fmt(paidTotal)}/${fmt(productionWelds.total)}${productionWelds.total > 0 ? ` · ${pctComma(paidTotal, productionWelds.total)}` : ""})`
+                : lang === "en"
+                  ? "— of — welds (—)"
+                  : "(% = —/—)"}
             </span>
           </div>
           <div className="mt-2.5 text-xs text-slate-500">Mối nghiệm thu Đạt đã thanh toán đủ 100%</div>
@@ -2037,8 +2060,12 @@ export default function OverviewDashboard() {
               </div>
               <div className="mt-1 text-xs text-slate-500">
                 {isAllDates
-                  ? `Đã thực hiện + ${PLAN_YEAR} · KH tất cả · ${fmt(selectedProjects.length)} dự án: ${fmt(target)} mối`
-                  : `Đã thực hiện + ${PLAN_YEAR} trong kỳ · KH kỳ lọc ${viDate(filterFrom)}–${viDate(filterTo)} · ${fmt(target)} mối`}
+                  ? lang === "en"
+                    ? `${PLAN_YEAR} target for ${fmt(selectedProjects.length)} ${projectUnit(selectedProjects.length)}: ${fmt(target)} welds`
+                    : `Đã thực hiện + ${PLAN_YEAR} · KH tất cả · ${fmt(selectedProjects.length)} dự án: ${fmt(target)} mối`
+                  : lang === "en"
+                    ? `${PLAN_YEAR} target for filter period ${viDate(filterFrom)}–${viDate(filterTo)}: ${fmt(target)} welds`
+                    : `Đã thực hiện + ${PLAN_YEAR} trong kỳ · KH kỳ lọc ${viDate(filterFrom)}–${viDate(filterTo)} · ${fmt(target)} mối`}
               </div>
             </div>
 
@@ -2088,9 +2115,13 @@ export default function OverviewDashboard() {
                     <p className="mt-2 text-xs leading-relaxed text-slate-600">
                       {progressStatus.reason
                         ? `Chú thích: ${progressStatus.reason} · kế hoạch ${fmt(progressStatus.plan)} ${progressStatus.planUnit}`
-                        : `Chú thích: ${isAllDates
-                          ? `Năm ${PLAN_YEAR} đến ${viDate(asOfDate)} · thực hiện ${fmt(actualToDate)} / kế hoạch ${fmt(progressStatus.plan)} ${progressStatus.planUnit}`
-                          : `${viDate(filterFrom)}–${viDate(filterTo)} · thực hiện ${fmt(actualToDate)} / kế hoạch ${fmt(plannedInPeriod)} mối`}`}
+                        : lang === "en" && isAllDates
+                          ? `${PLAN_YEAR} year to date (through ${viDateShort(asOfDate)}): ${fmt(actualToDate)} welds completed of ${fmt(progressStatus.plan)} planned.`
+                          : lang === "en"
+                            ? `${viDate(filterFrom)}–${viDate(filterTo)}: ${fmt(actualToDate)} welds completed of ${fmt(plannedInPeriod)} planned.`
+                            : `Chú thích: ${isAllDates
+                              ? `Năm ${PLAN_YEAR} đến ${viDate(asOfDate)} · thực hiện ${fmt(actualToDate)} / kế hoạch ${fmt(progressStatus.plan)} ${progressStatus.planUnit}`
+                              : `${viDate(filterFrom)}–${viDate(filterTo)} · thực hiện ${fmt(actualToDate)} / kế hoạch ${fmt(plannedInPeriod)} mối`}`}
                     </p>
                   </>
                 ) : (
@@ -2225,7 +2256,9 @@ export default function OverviewDashboard() {
                         <th scope="row" className="px-3 py-2 font-medium text-slate-600">
                           Ngày hoàn thành
                           {futureQuota.remaining > 0 && quotaWithExtra.days > 0 ? (
-                            <span className="block text-[10px] font-normal text-slate-400">cần {fmt(quotaWithExtra.days)} ngày</span>
+                            <span className="block text-[10px] font-normal text-slate-400">
+                              {`cần ${fmt(quotaWithExtra.days)} ngày`}
+                            </span>
                           ) : null}
                         </th>
                         <td colSpan={2} className="px-3 py-2 text-right font-mono text-sm font-bold tabular-nums text-[#0047AB]">
@@ -2549,8 +2582,8 @@ export default function OverviewDashboard() {
             <div className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
               MỐI HÀN THEO DỰ ÁN
             </div>
-            <div className="text-[11px] font-semibold text-slate-500">
-              <span className="font-mono text-[#0047AB]">{fmt(projectListRows.length)}</span> dự án
+            <div className="text-[11px] font-semibold text-slate-500 font-mono text-[#0047AB]">
+              {`${fmt(projectListRows.length)} ${projectUnit(projectListRows.length)}`}
             </div>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-500">
@@ -2561,7 +2594,15 @@ export default function OverviewDashboard() {
 
           <div className="mt-3.5 flex flex-col items-center gap-3">
             <div className="relative h-[126px] w-[126px]">
-              <svg viewBox="0 0 140 140" className="block h-[126px] w-[126px]" aria-label="Tỷ trọng mối sản xuất theo dự án">
+              <svg
+                viewBox="0 0 140 140"
+                className="block h-[126px] w-[126px]"
+                aria-label={
+                  lang === "en"
+                    ? `${fmt(projectChartTotal)} production welds / ${fmt(projectChartTotal)} production welds (100%)`
+                    : `${fmt(projectChartTotal)} SX theo DA / ${fmt(projectChartTotal)} SX (100%)`
+                }
+              >
                 <circle cx="70" cy="70" r="52" fill="none" stroke="#f1f5f9" strokeWidth="20" />
                 {projectChartRows.map((row, index) => {
                   const arc = projectDonutArcs[index];
@@ -2581,7 +2622,7 @@ export default function OverviewDashboard() {
                       <title>
                         {row.name}: {fmt(row.count)} SX
                         {projectChartTotal > 0
-                          ? ` (${((row.count / projectChartTotal) * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%)`
+                          ? ` (${((row.count / projectChartTotal) * 100).toLocaleString(locale, { maximumFractionDigits: 1 })}%)`
                           : ""}
                       </title>
                     </circle>
@@ -2592,7 +2633,7 @@ export default function OverviewDashboard() {
                 {fmt(projectChartTotal)}
               </div>
               <div className="absolute left-0 right-0 top-[66px] text-center text-xs font-medium text-slate-500">
-                SX theo DA
+                {lang === "en" ? "production welds" : "SX theo DA"}
               </div>
             </div>
             {projectChartRows.length > 0 ? (
@@ -2600,7 +2641,7 @@ export default function OverviewDashboard() {
                 {projectChartRows.map((row) => {
                   const pct =
                     projectChartTotal > 0
-                      ? ((row.count / projectChartTotal) * 100).toLocaleString("vi-VN", {
+                      ? ((row.count / projectChartTotal) * 100).toLocaleString(locale, {
                           maximumFractionDigits: 1,
                         })
                       : "0";
@@ -2710,7 +2751,7 @@ export default function OverviewDashboard() {
           </p>
           {cumulativeChartViewMode === "monthly" && progressForecast.rate > 0 && progressForecast.remaining > 0 ? (
             <p className="mt-1 text-xs font-medium text-violet-700">
-              <span aria-hidden>┅ </span>Dự báo: năng suất bình quân {progressForecast.rate.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} mối/ngày · còn {fmt(progressForecast.remaining)} mối
+              <span aria-hidden>┅ </span>Dự báo: năng suất bình quân {progressForecast.rate.toLocaleString(locale, { maximumFractionDigits: 1 })} mối/ngày · còn {fmt(progressForecast.remaining)} mối
               {progressForecast.finishDate ? ` · hoàn thành dự kiến ${viDate(progressForecast.finishDate)}` : ""}
             </p>
           ) : null}
@@ -2877,9 +2918,8 @@ export default function OverviewDashboard() {
               Tiến độ = Thực hiện SX ÷ KH dự kiến. Đạt và Lỗi chỉ tính mối sản xuất đã có kết quả thí nghiệm.
             </p>
           </div>
-          <div className="text-xs font-semibold text-slate-600">
-            <span className="font-mono text-[#0047AB]">{fmt(projectCount)}</span> dự án ·{" "}
-            <span className="font-mono text-[#0047AB]">{fmt(projectChartTotal)}</span> mối SX
+          <div className="text-xs font-semibold text-slate-600 font-mono text-[#0047AB]">
+            {`${fmt(projectCount)} ${projectUnit(projectCount)} · ${fmt(projectChartTotal)} mối SX`}
           </div>
         </div>
 
@@ -2955,7 +2995,7 @@ export default function OverviewDashboard() {
                           </div>
                           <span className="w-16 text-right font-mono text-sm tabular-nums text-slate-600">
                             {row.planned > 0
-                              ? `${rate.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%`
+                              ? `${rate.toLocaleString(locale, { maximumFractionDigits: 2 })}%`
                               : "—"}
                           </span>
                         </div>
